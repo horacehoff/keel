@@ -2,33 +2,28 @@
 ![Keel logo](assets/keel_banner_dark.png#gh-dark-mode-only)
 
 > [!WARNING]
-> Keel is under active development
+> Keel is under active development; there might be bugs!
 
-**Keel** is a very fast, statically-typed interpreted language that aims to combine Rust-like syntax with Python's ease-of-use.
+**Keel** is an interpreted programming language whose goal is to provide a faster alternative to Python that sits closer to low-level languages while remaining accessible to a wide audience.
 
-Its goal is to provide a faster alternative to Python that sits closer to low-level languages while remaining accessible to a wide audience.
+Keel is very fast: across [the benchmarks](BENCHMARKS.md), on average, Keel is ~8x faster than Python, and ~2.7x faster than LuaJIT (-joff).
 
-**[Contributions and issues](CONTRIBUTING.md) are very welcome!**
+Keel is statically-typed. It has full-type inference, supports optional annotations, and supports ad-hoc polymorphism through monomorphization.
+
+Keel can call functions from dynamic libraries easily by declaring their signatures in a `dylib` block. Per-call overhead is ~3.5x lower than LuaJIT (-joff) and ~22x lower than Python.
+
+Keel can be embedded in other programs through a C ABI. To do this, download the `libkeel-` artifacts in the release.
 
 [Website](https://keel-lang.com)
 [Documentation](https://docs.keel-lang.com)
 [Install Keel](#installation)
 [Try Keel in your browser](https://keel-lang.com/playground)
 
-## Why Keel?
-
-- **Fast**: Across [the benchmarks](BENCHMARKS.md), on average, Keel is **~8x faster than Python**, and **~2.7x faster than LuaJIT's interpreter (-joff)**.
-- **Familiar syntax**: Rust-like, with Python's ease-of-use
-- **Statically typed, optional annotations**: full type inference, static type checking, polymorphism
-- **FFI support**: call functions from any dynamic library easily by declaring their signatures in a `dylib` block. Per-call overhead is **~3.5x lower than LuaJIT's interpreter (-joff)** and **~22x lower than Python**.
-- **Embeddable in other programs through a C ABI**
-- **Built-in REPL**
-
 Keel also has a [VS Code extension](https://marketplace.visualstudio.com/items?itemName=horacehoff.keel) that provides syntax highlighting.
 
 [Browse examples](examples/)
 
-## Quick showcase
+## Short example
 
 ```rust
 struct Point { x: int, y: int }
@@ -65,8 +60,6 @@ curl -fsSL https://raw.githubusercontent.com/horacehoff/keel/main/install.sh | s
 ```
 
 ### Windows
-
-Run the following command in a PowerShell terminal. Administrator privileges are not required to run this command or the installation script.
 
 ```powershell
 irm https://raw.githubusercontent.com/horacehoff/keel/main/install.ps1 | iex

@@ -3,8 +3,8 @@ Keel depends on the following third-party libraries.
 --------
 Apache License 2.0
 Used by:
-- hybrid-format-macros 0.2.0 - https://github.com/horacehoff/hybrid-format
-- hybrid-format 0.2.0 - https://github.com/horacehoff/hybrid-format
+- hybrid-format-macros 0.3.0 - https://github.com/horacehoff/hybrid-format
+- hybrid-format 0.3.0 - https://github.com/horacehoff/hybrid-format
 
                                  Apache License
                            Version 2.0, January 2004
@@ -200,7 +200,7 @@ Used by:
 --------
 ISC License
 Used by:
-- libloading 0.9.0 - https://github.com/nagisa/rust_libloading/
+- libloading 0.9.1 - https://github.com/nagisa/rust_libloading/
 
 Copyright © 2015, Simonas Kazlauskas
 
@@ -218,9 +218,9 @@ THIS SOFTWARE.
 --------
 MIT License
 Used by:
-- cc 1.11.1 - https://github.com/rust-lang/cc-rs
+- cc 1.12.0 - https://github.com/rust-lang/cc-rs
 - cfg-if 1.0.5 - https://github.com/rust-lang/cfg-if
-- find-msvc-tools 0.1.15 - https://github.com/rust-lang/cc-rs
+- find-msvc-tools 0.1.16 - https://github.com/rust-lang/cc-rs
 - js-sys 0.3.107 - https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/js-sys
 - wasm-bindgen-macro-support 0.2.130 - https://github.com/wasm-bindgen/wasm-bindgen/tree/main/crates/macro-support
 - wasm-bindgen-macro 0.2.130 - https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/macro
@@ -256,8 +256,8 @@ DEALINGS IN THE SOFTWARE.
 --------
 MIT License
 Used by:
-- regex-automata 0.4.18 - https://github.com/rust-lang/regex
-- regex-syntax 0.8.11 - https://github.com/rust-lang/regex
+- regex-automata 0.4.19 - https://github.com/rust-lang/regex
+- regex-syntax 0.8.12 - https://github.com/rust-lang/regex
 
 Copyright (c) 2014 The Rust Project Developers
 
@@ -351,7 +351,7 @@ DEALINGS IN THE SOFTWARE.
 --------
 MIT License
 Used by:
-- hashbrown 0.17.1 - https://github.com/rust-lang/hashbrown
+- hashbrown 0.17.2 - https://github.com/rust-lang/hashbrown
 
 Copyright (c) 2016 Amanieu d'Antras
 
@@ -567,7 +567,7 @@ DEALINGS IN THE SOFTWARE.
 --------
 MIT License
 Used by:
-- bumpalo 3.20.3 - https://github.com/fitzgen/bumpalo
+- bumpalo 3.20.4 - https://github.com/fitzgen/bumpalo
 
 Copyright (c) 2019 Nick Fitzgerald
 
@@ -629,6 +629,7 @@ DEALINGS IN THE SOFTWARE.
 --------
 MIT License
 Used by:
+- libmimalloc-sys 0.1.49 - https://github.com/purpleprotocol/mimalloc_rust/tree/master/libmimalloc-sys
 - mimalloc 0.1.52 - https://github.com/purpleprotocol/mimalloc_rust
 
 Copyright 2019 Octavian Oncescu
@@ -659,6 +660,7 @@ DEALINGS IN THE SOFTWARE.
 --------
 MIT License
 Used by:
+- libmimalloc-sys 0.1.49 - https://github.com/purpleprotocol/mimalloc_rust/tree/master/libmimalloc-sys
 - libmimalloc-sys 0.1.49 - https://github.com/purpleprotocol/mimalloc_rust/tree/master/libmimalloc-sys
 
 MIT License
@@ -713,7 +715,7 @@ SOFTWARE.
 --------
 MIT License
 Used by:
-- libffi 5.2.0 - https://github.com/libffi-rs/libffi-rs
+- libffi 5.3.0 - https://github.com/libffi-rs/libffi-rs
 - r-efi 6.0.0 - https://github.com/r-efi/r-efi
 - windows-link 0.2.1 - https://github.com/microsoft/windows-rs
 - windows-targets 0.53.5 - https://github.com/microsoft/windows-rs
@@ -898,7 +900,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 --------
 MIT License
 Used by:
-- libffi-sys 4.2.2 - https://github.com/libffi-rs/libffi-rs
+- libffi-sys 4.2.4 - https://github.com/libffi-rs/libffi-rs
 
 libffi - Copyright (c) 1996-2025  Anthony Green, Red Hat, Inc and others.
 See source files for details.

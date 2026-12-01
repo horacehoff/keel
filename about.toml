@@ -1,8 +1,17 @@
-accepted = [
-    "MIT",
-    "CC0-1.0",
-    "ISC",
-    "Unicode-3.0",
-    "Apache-2.0",
-    "Zlib"
-]
+accepted = ["MIT", "CC0-1.0", "ISC", "Unicode-3.0", "Apache-2.0", "Zlib"]
+
+[keel.clarify]
+license = "Apache-2.0"
+
+[[keel.clarify.files]]
+path = "LICENSE"
+license = "Apache-2.0"
+checksum = "d49d2424dedc2515427ed41f20a241355de07cd86b38a6b3104c272499e032d9"
+
+[libffi-sys.clarify]
+license = "MIT"
+
+[[libffi-sys.clarify.files]]
+path = "libffi/LICENSE"
+license = "MIT"
+checksum = "d5699fa516968e3a1550e6c902b7441c78856f2603d61bedd0b0662a26655366"

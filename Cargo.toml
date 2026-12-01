@@ -53,7 +53,7 @@ seq-macro = "0.3.6"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 libloading = "0.9.1"
-libffi = "5.2.0"
+libffi = "5.3.0"
 mimalloc = "0.1.52"
 virtual-buffer = "2.0.0"
 

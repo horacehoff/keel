@@ -1,5 +1,5 @@
-![Keel logo](assets/keel_banner.png#gh-light-mode-only)
-![Keel logo](assets/keel_banner_dark.png#gh-dark-mode-only)
+![Keel logo](assets/banner.png#gh-light-mode-only)
+![Keel logo](assets/banner_dark.png#gh-dark-mode-only)
 
 > [!WARNING]
 > Keel is under active development; there might be bugs!

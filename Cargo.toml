@@ -36,18 +36,18 @@ embed = []
 
 [dependencies]
 ariadne = "0.6.0"
-memchr = "2.8.3"
+memchr = "2.8.4"
 lexical-core = { version = "1.0.6", default-features = false, features = [
     "write-integers",
     "parse-integers",
     "parse-floats",
 ] }
 zmij = "1.0.23"
-logos = "0.16.1"
-rustc-hash = "2.1.3"
+logos = "0.16.2"
+rustc-hash = "2.1.5"
 fixedbitset = "0.5.9"
 bumpalo = { version = "3.20.4", features = ["collections"] }
-indexmap = "2.14.2"
+indexmap = "2.15.0"
 hybrid-format = "0.3.0"
 seq-macro = "0.3.6"
 
@@ -59,7 +59,7 @@ virtual-buffer = "2.0.0"
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = "0.2.130"
-getrandom = { version = "0.4.3", features = ["wasm_js"] }
+getrandom = { version = "0.4.4", features = ["wasm_js"] }
 
 [package.metadata.wasm-pack.profile.release]
 wasm-opt = [

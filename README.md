@@ -4,22 +4,15 @@
 > [!WARNING]
 > Keel is under active development; there might be bugs!
 
-**Keel** is an interpreted programming language whose goal is to provide a faster alternative to Python that sits closer to low-level languages while remaining accessible to a wide audience.
+**Keel** is a fast, friendly, statically-typed (with type inference) interpreted programming language that blends Rust-like syntax with Python's ease of use. It's ~8x faster than Python, and ~2.7x faster than LuaJIT (-joff) (on average, according to [the benchmarks](BENCHMARKS.md)). On top of full-type inference, it supports optional annotations and ad-hoc polymorphism through monomorphization.
 
-Keel is very fast: across [the benchmarks](BENCHMARKS.md), on average, Keel is ~8x faster than Python, and ~2.7x faster than LuaJIT (-joff).
-
-Keel is statically-typed. It has full-type inference, supports optional annotations, and supports ad-hoc polymorphism through monomorphization.
-
-Keel can call functions from dynamic libraries easily by declaring their signatures in a `dylib` block. Per-call overhead is ~3.5x lower than LuaJIT (-joff) and ~22x lower than Python.
-
-Keel can be embedded in other programs through a C ABI. To do this, download the `libkeel-` artifacts in the release.
-
-[Website](https://keel-lang.com)
-[Documentation](https://docs.keel-lang.com)
-[Install Keel](#installation)
-[Try Keel in your browser](https://keel-lang.com/playground)
+It can call functions from dynamic libraries easily by declaring their signatures in a `dylib` block (per-call overhead is ~22x lower than Python and ~3.5x lower than LuaJIT (-joff)), and it can be [embedded](https://docs.keel-lang.com/language-tour/embedding.html) in other programs through a C ABI.
 
 Keel also has a [VS Code extension](https://marketplace.visualstudio.com/items?itemName=horacehoff.keel) that provides syntax highlighting.
+
+[Website](https://keel-lang.com) | [Docs](https://docs.keel-lang.com)
+
+[Install Keel](#installation) | [Try Keel in your browser](https://keel-lang.com/playground)
 
 [Browse examples](examples/)
 

@@ -304,7 +304,7 @@ pub(super) fn compile_bool_neg_op<'arena>(
         compiler_errors::error_op(
             &DataType::Null,
             &operand_type,
-            "-",
+            "!",
             span_l,
             span_r,
             ctx.file_idx,

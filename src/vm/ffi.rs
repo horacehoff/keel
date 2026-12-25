@@ -281,7 +281,7 @@ pub fn c_struct_to_keel_struct(
                 let s = unsafe { structs.get_unchecked(*nested_struct_id as usize) };
                 let (_, _, inner_offsets) = get_struct_size_datatype(&s.fields, structs);
                 let new_struct_id = gc.alloc_array(obj_pool, map_pool, string_pool, roots);
-                obj_pool[new_struct_id as usize]
+                obj_pool[struct_id as usize]
                     .push(Data::struct_instance(*nested_struct_id, new_struct_id));
                 c_struct_to_keel_struct(
                     &c_struct[field_offset..],

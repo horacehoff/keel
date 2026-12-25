@@ -166,7 +166,7 @@ pub(super) fn compile_struct_literal<'arena>(
                         field.name == state.structs[expected_struct_idx].fields[*i].name
                     })
                 })
-                .map(|i| state.structs[struct_id].fields[i].name)
+                .map(|i| state.structs[expected_struct_idx].fields[i].name)
                 .collect::<Vec<&str>>();
             compiler_errors::error_struct_missing_fields(
                 ctx.file_idx,

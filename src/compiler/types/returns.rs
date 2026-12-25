@@ -18,56 +18,34 @@ thread_local! {
 }
 
 pub fn check_if_returns_void(content: &[Expr]) -> bool {
-    for content in content {
-        match content {
-            Expr::IfBlock(if_block) => {
-                if !check_if_returns_void(if_block.then)
-                    || !check_if_returns_void(if_block.otherwise)
-                {
-                    return false;
-                }
-            }
-            Expr::WhileBlock(_, code)
-            | Expr::ForLoop(_, _, code, _)
-            | Expr::EvalBlock(code)
-            | Expr::LoopBlock(code) => {
-                if !check_if_returns_void(code) {
-                    return false;
-                }
-            }
-            Expr::IntForLoop(int_for_loop) => {
-                if !check_if_returns_void(int_for_loop.get_loop_code()) {
-                    return false;
-                }
-            }
-            Expr::Match(match_expr) => {
-                if match_expr.arms.iter().any(|arm| !check_if_returns_void(arm.code)) {
-                    return false;
-                }
-            }
-            Expr::ReturnVal(return_val) if return_val.is_some() => {
-                return false;
-            }
-            _ => {}
+    content.iter().all(|content| match content {
+        Expr::IfBlock(IfBlockExpr { then, otherwise, .. })
+        | Expr::TryCatchBlock(then, _, otherwise) => {
+            check_if_returns_void(then) && check_if_returns_void(otherwise)
         }
+        Expr::WhileBlock(_, code)
+        | Expr::ForLoop(_, _, code, _)
+        | Expr::EvalBlock(code)
+        | Expr::LoopBlock(code) => check_if_returns_void(code),
+        Expr::IntForLoop(int_for_loop) => check_if_returns_void(int_for_loop.get_loop_code()),
+        Expr::Match(match_expr) => {
+            match_expr.arms.iter().all(|arm| check_if_returns_void(arm.code))
+        }
+        Expr::ReturnVal(return_val) => return_val.is_none(),
+        _ => true,
+    })
+}
+
+fn add_return_type(return_types: &mut Vec<DataType>, return_type: DataType) {
+    if return_type != DataType::Unknown && !return_types.contains(&return_type) {
+        return_types.push(return_type);
     }
-    true
 }
 
-macro_rules! add_return_type {
-    ($return_types: expr, $return_type: expr) => {
-        if $return_type != DataType::Unknown && !($return_types).contains(&($return_type)) {
-            ($return_types).push($return_type);
-        }
-    };
-}
-
-macro_rules! extend_return_types {
-    ($return_types: expr, $new_types: expr) => {
-        for return_type in $new_types {
-            add_return_type!($return_types, return_type);
-        }
-    };
+fn extend_return_types(return_types: &mut Vec<DataType>, new_types: Vec<DataType>) {
+    for return_type in new_types {
+        add_return_type(return_types, return_type);
+    }
 }
 
 fn track_returns<'arena>(
@@ -78,7 +56,7 @@ fn track_returns<'arena>(
 ) -> Result<Vec<DataType>, ErrDiagnosticId> {
     let mut flow = track_return_flow(content, ctx, state, fn_name)?;
     if !flow.always_returns && !flow.types.is_empty() {
-        add_return_type!(&mut flow.types, DataType::Null);
+        add_return_type(&mut flow.types, DataType::Null);
     }
     Ok(flow.types)
 }
@@ -170,13 +148,13 @@ fn track_condition_returns<'arena>(
 ) -> Result<FnReturnFlow, ErrDiagnosticId> {
     let mut return_types = Vec::new();
     let then_flow = track_scoped_returns(if_block.then, ctx, state, fn_name)?;
-    extend_return_types!(&mut return_types, then_flow.types);
+    extend_return_types(&mut return_types, then_flow.types);
 
     Ok(if if_block.otherwise.is_empty() {
         FnReturnFlow { types: return_types, always_returns: false }
     } else {
         let otherwise_flow = track_scoped_returns(if_block.otherwise, ctx, state, fn_name)?;
-        extend_return_types!(&mut return_types, otherwise_flow.types);
+        extend_return_types(&mut return_types, otherwise_flow.types);
 
         FnReturnFlow {
             types: return_types,
@@ -196,7 +174,7 @@ fn track_return_flow<'arena>(
         match expr {
             Expr::IfBlock(if_block) => {
                 let flow = track_condition_returns(if_block, fn_name, ctx, state)?;
-                extend_return_types!(&mut return_types, flow.types);
+                extend_return_types(&mut return_types, flow.types);
                 if flow.always_returns {
                     return Ok(FnReturnFlow { types: return_types, always_returns: true });
                 }
@@ -214,7 +192,7 @@ fn track_return_flow<'arena>(
                     };
                     let arm_flow = track_return_flow(arm.code, ctx, state, fn_name)?;
                     state.v.truncate(v_len);
-                    extend_return_types!(&mut return_types, arm_flow.types);
+                    extend_return_types(&mut return_types, arm_flow.types);
                     arms_always_return &= arm_flow.always_returns;
                     if is_irrefutable && arm.guard.is_none() {
                         has_irrefutable_arm = true;
@@ -229,7 +207,7 @@ fn track_return_flow<'arena>(
             }
             Expr::EvalBlock(code) | Expr::LoopBlock(code) => {
                 let flow = track_scoped_returns(code, ctx, state, fn_name)?;
-                extend_return_types!(&mut return_types, flow.types);
+                extend_return_types(&mut return_types, flow.types);
                 if flow.always_returns {
                     return Ok(FnReturnFlow { types: return_types, always_returns: true });
                 }
@@ -246,13 +224,13 @@ fn track_return_flow<'arena>(
             }
             Expr::WhileBlock(_, code) => {
                 let flow = track_scoped_returns(code, ctx, state, fn_name)?;
-                extend_return_types!(&mut return_types, flow.types);
+                extend_return_types(&mut return_types, flow.types);
             }
             Expr::IntForLoop(int_for_loop) => {
                 let v_len = state.v.len();
                 state.new_var(int_for_loop.var_name, 0, DataType::Int);
                 let flow = track_return_flow(int_for_loop.get_loop_code(), ctx, state, fn_name)?;
-                extend_return_types!(&mut return_types, flow.types);
+                extend_return_types(&mut return_types, flow.types);
                 state.v.truncate(v_len);
             }
             Expr::ForLoop(var_name, array_expr, array_code, _) => {
@@ -268,7 +246,7 @@ fn track_return_flow<'arena>(
                     state.new_var(var_name, 0, elem_type);
                 }
                 let flow = track_return_flow(array_code, ctx, state, fn_name)?;
-                extend_return_types!(&mut return_types, flow.types);
+                extend_return_types(&mut return_types, flow.types);
                 state.v.truncate(v_len);
             }
             Expr::ObjFunctionCall(function_call)
@@ -290,9 +268,9 @@ fn track_return_flow<'arena>(
             Expr::ReturnVal(return_val) => {
                 if let Some(val) = return_val.as_ref() {
                     let infered = val.infer_type(ctx, state)?;
-                    add_return_type!(&mut return_types, infered);
+                    add_return_type(&mut return_types, infered);
                 } else {
-                    add_return_type!(&mut return_types, DataType::Null);
+                    add_return_type(&mut return_types, DataType::Null);
                 }
                 return Ok(FnReturnFlow { types: return_types, always_returns: true });
             }

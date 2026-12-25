@@ -1113,15 +1113,13 @@ extern "rust-preserve-none" fn execute_instr<const DISCRIMINANT: u8>(
             }
             // Appends to a file, will create if it doesn't exist
             Instr::FsAppend(path, contents) => {
-                match fs::OpenOptions::new().append(true).open(r[path].as_str(str_pool)) {
-                    Ok(mut f) => {
-                        if let Err(e) = f.write_all(r[contents].as_str(str_pool).as_bytes()) {
-                            error_with_catch!(ErrType::from(e.kind()));
-                        }
-                    }
-                    Err(e) => {
-                        error_with_catch!(ErrType::from(e.kind()));
-                    }
+                if let Err(e) = fs::OpenOptions::new()
+                    .append(true)
+                    .create(true)
+                    .open(r[path].as_str(str_pool))
+                    .and_then(|mut f| f.write_all(r[contents].as_str(str_pool).as_bytes()))
+                {
+                    error_with_catch!(ErrType::from(e.kind()));
                 }
             }
             // Deletes the file located at `path`, throwing an error if it doesn't exist.

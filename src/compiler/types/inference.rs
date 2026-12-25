@@ -20,6 +20,7 @@ use crate::compiler::state::State;
 use crate::compiler::types::check_if_returns_void;
 use crate::compiler::types::error_function_needs_args_typed;
 use crate::compiler::types::error_unknown_variable;
+use crate::compiler::types::resolve_fn_args;
 use crate::compiler::types::resolve_function_return_type;
 use crate::errors::ErrDiagnosticId;
 use core::hint::unreachable_unchecked;
@@ -361,22 +362,12 @@ impl<'arena> Expr<'arena> {
                 let id = state.functions.len() as u16;
                 state.functions.push(Function {
                     name: fn_name.into_bump_str(),
-                    args: args
-                        .iter()
-                        .map(|(name, t)| {
-                            (
-                                *name,
-                                t.as_ref().map(|t| {
-                                    t.to_datatype(
-                                        ctx.file_idx,
-                                        state.scope(ctx.file_idx),
-                                        state.sources,
-                                    )
-                                }),
-                            )
-                        })
-                        .collect::<Vec<(&str, Option<DataType>)>>()
-                        .into_boxed_slice(),
+                    args: resolve_fn_args(
+                        args,
+                        ctx.file_idx,
+                        state.scope(ctx.file_idx),
+                        state.sources,
+                    ),
                     code,
                     impls: Vec::new(),
                     returns_null,

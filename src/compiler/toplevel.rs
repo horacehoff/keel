@@ -18,6 +18,7 @@ use crate::compiler::program::StructField;
 use crate::compiler::scope::Scope;
 use crate::compiler::scope::Symbol;
 use crate::compiler::types::check_if_returns_void;
+use crate::compiler::types::resolve_fn_args;
 use crate::error;
 use crate::errors::ErrDiagnosticId;
 use crate::errors::ErrorCode;
@@ -399,23 +400,8 @@ pub fn resolve_types<'arena>(
         structs[struct_id as usize].fields = resolved_fields;
     }
     for (fn_id, src_file_idx, args) in pending_fns {
-        let resolved_args = args
-            .iter()
-            .map(|arg| {
-                (
-                    arg.name,
-                    arg.enforced_type.map(|t_e| {
-                        t_e.to_datatype(
-                            src_file_idx,
-                            &file_namespaces[src_file_idx as usize],
-                            sources,
-                        )
-                    }),
-                )
-            })
-            .collect::<Vec<(&str, Option<DataType>)>>()
-            .into_boxed_slice();
-        fns[fn_id as usize].args = resolved_args;
+        fns[fn_id as usize].args =
+            resolve_fn_args(args, src_file_idx, &file_namespaces[src_file_idx as usize], sources);
     }
     #[cfg(not(target_arch = "wasm32"))]
     for (src_file_idx, dynlib_id, fn_signatures, lib, span) in pending_dylibs {

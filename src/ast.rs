@@ -240,7 +240,7 @@ pub enum Expr<'arena> {
     Match(MatchExpr<'arena>),
 
     /// AnonymousFunction(args, code, span)
-    AnonymousFunction(&'arena [(&'arena str, Option<TypeExpr<'arena>>)], &'arena [Self], Span),
+    AnonymousFunction(&'arena [FunctionDeclarationArgumentExpr<'arena>], &'arena [Self], Span),
     WhileBlock(&'arena Self, &'arena [Self]),
     FunctionCall(FunctionCallExpr<'arena>),
     ObjFunctionCall(FunctionCallExpr<'arena>),

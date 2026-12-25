@@ -13,12 +13,11 @@ use crate::ast::Span;
 use crate::ast::StructFieldExpr;
 use crate::cold_path;
 use crate::parser::Parser;
-use crate::parser::TypeExpr;
 use crate::parser::blocks::parse_block;
 use crate::parser::blocks::parse_block_expr;
+use crate::parser::blocks::parse_function_args;
 use crate::parser::parse_args;
 use crate::parser::parse_qualified_name;
-use crate::parser::parse_type;
 
 // Must be called right after LParen is skipped
 // Identifier LParen Expr RParen
@@ -254,74 +253,13 @@ pub fn parse_term<'arena>(parser: &mut Parser<'arena>, allow_struct: bool) -> Ex
         Token::If => parse_inline_if_block(parser, t_span.start),
         // anonymous function
         Token::Function => {
-            let start = t_span.start;
-            parser.next_token_expect(
-                Token::LParen,
-                "Function arguments must be delimited by parentheses",
-            );
-            let mut args: Vec<(&str, Option<TypeExpr>)> = Vec::with_capacity(2);
-            loop {
-                if parser.peek_token() == Token::RParen {
-                    break;
-                }
-                let (next_token, next_token_span) = parser.next_token();
-                let Token::Identifier(arg_name) = next_token else {
-                    cold_path();
-                    parser.error(
-                        next_token_span,
-                        ParserErr::UnexpectedToken(Token::Identifier(""), next_token, ""),
-                    );
-                };
-                args.push((
-                    arg_name,
-                    if parser.peek_token() == Token::Colon {
-                        parser.next_token();
-                        Some(parse_type(parser))
-                    } else {
-                        None
-                    },
-                ));
-                if parser.peek_token() != Token::Comma {
-                    break;
-                }
-                parser.next_token();
-            }
-            parser.next_token_expect(
-                Token::RParen,
-                "Function arguments must be delimited by parentheses",
-            );
-            let next_token = parser.peek_token_opt();
-            // if next_token == Token::Arrow {
-            //     // return type
-            //     let return_type = parse_type(parser);
-            //     parser.next_token_expect(Token::LBrace, "Blocks must begin with a '{'.");
-            //     let fn_code = parse_code(parser);
-            //     let end = parser.next_token_expect_end(Token::RBrace, "Unmatched '}'");
-            //     Expr::AnonymousFunction(
-            //         Box::from(args),
-            //         Box::from(fn_code),
-            //         (start, end).into(),
-            //     )
-            // } else
-            if next_token == Some(Token::LBrace) {
-                // returns null
-                let fn_code = parse_block(parser);
-                Expr::AnonymousFunction(
-                    parser.bump.alloc_slice_copy(&args),
-                    parser.bump.alloc_slice_copy(&fn_code),
-                    (start, parser.last_token_end).into(),
-                )
-            } else {
-                let span = parser.peek_token_span();
-                parser.error(
-                    span,
-                    ParserErr::UnexpectedTokenStr(
-                        "'->' (return type) OR '{' (function code block)",
-                        next_token.unwrap(),
-                        "",
-                    ),
-                );
-            }
+            let args = parse_function_args(parser);
+            let fn_code = parse_block(parser);
+            Expr::AnonymousFunction(
+                args,
+                parser.bump.alloc_slice_copy(&fn_code),
+                (t_span.start, parser.last_token_end).into(),
+            )
         }
         // map
         Token::LBrace => {

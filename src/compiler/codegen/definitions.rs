@@ -2,7 +2,6 @@ use crate::ast::FunctionDeclarationExpr;
 use crate::ast::Span;
 use crate::ast::TypeExpr;
 use crate::compiler::Ctx;
-use crate::compiler::DataType;
 use crate::compiler::Function;
 use crate::compiler::Struct;
 use crate::compiler::compiler_errors;
@@ -11,6 +10,7 @@ use crate::compiler::program::StructField;
 use crate::compiler::scope::Symbol;
 use crate::compiler::state::State;
 use crate::compiler::types::check_if_returns_void;
+use crate::compiler::types::resolve_fn_args;
 
 pub(super) fn compile_struct_definition<'arena>(
     name: &'arena str,
@@ -73,18 +73,7 @@ pub(super) fn compile_function_definition<'arena>(
     }
     state.functions.push(Function {
         name: fn_name,
-        args: fn_args
-            .iter()
-            .map(|arg| {
-                (
-                    arg.name,
-                    arg.enforced_type.as_ref().map(|t_e| {
-                        t_e.to_datatype(ctx.file_idx, state.scope(ctx.file_idx), state.sources)
-                    }),
-                )
-            })
-            .collect::<Vec<(&str, Option<DataType>)>>()
-            .into_boxed_slice(),
+        args: resolve_fn_args(fn_args, ctx.file_idx, state.scope(ctx.file_idx), state.sources),
         code: fn_code,
         impls: Vec::new(),
         returns_null: check_if_returns_void(fn_code),

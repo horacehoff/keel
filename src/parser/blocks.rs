@@ -161,6 +161,18 @@ pub fn parse_function<'arena>(parser: &mut Parser<'arena>) -> Expr<'arena> {
             ParserErr::UnexpectedToken(Token::Identifier(""), t_fn_id, "Invalid function name."),
         );
     };
+    let args = parse_function_args(parser);
+    let fn_code = parser.bump.alloc_slice_copy(&parse_block(parser));
+    Expr::FunctionDecl(FunctionDeclarationExpr {
+        name: fn_name,
+        args: parser.bump.alloc_slice_copy(&args),
+        code: fn_code,
+        span,
+    })
+}
+pub fn parse_function_args<'arena>(
+    parser: &mut Parser<'arena>,
+) -> &'arena [FunctionDeclarationArgumentExpr<'arena>] {
     parser.next_token_expect(Token::LParen, "Function arguments must be delimited by parentheses");
     let mut args: Vec<FunctionDeclarationArgumentExpr> = Vec::with_capacity(4);
     loop {
@@ -198,13 +210,7 @@ pub fn parse_function<'arena>(parser: &mut Parser<'arena>) -> Expr<'arena> {
             parser.error(span, ParserErr::ArgumentsMissingCommaSeparator);
         }
     }
-    let fn_code = parser.bump.alloc_slice_copy(&parse_block(parser));
-    Expr::FunctionDecl(FunctionDeclarationExpr {
-        name: fn_name,
-        args: parser.bump.alloc_slice_copy(&args),
-        code: fn_code,
-        span,
-    })
+    parser.bump.alloc_slice_copy(&args)
 }
 
 pub fn parse_try_catch_block<'arena>(parser: &mut Parser<'arena>) -> Expr<'arena> {

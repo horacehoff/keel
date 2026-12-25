@@ -1,3 +1,4 @@
+use crate::ast::FunctionDeclarationArgumentExpr;
 use crate::ast::Span;
 use crate::ast::TypeExpr;
 use crate::compiler::Source;
@@ -425,4 +426,16 @@ impl TypeExpr<'_> {
             ),
         }
     }
+}
+
+pub fn resolve_fn_args<'arena>(
+    fn_args: &[FunctionDeclarationArgumentExpr<'arena>],
+    file_idx: u16,
+    scope: &Scope,
+    sources: &[Source],
+) -> Box<[(&'arena str, Option<DataType>)]> {
+    fn_args
+        .iter()
+        .map(|a| (a.name, a.enforced_type.map(|t| t.to_datatype(file_idx, scope, sources))))
+        .collect()
 }

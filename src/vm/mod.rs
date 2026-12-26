@@ -424,7 +424,9 @@ extern "rust-preserve-none" fn execute_instr<const DISCRIMINANT: u8>(
                 r[dst] = {
                     match func.get_return_type() {
                         VmType::Int => Data::int(func.cif.call::<i32>(func.ptr, ffi_args)),
-                        VmType::Float => Data::float(func.cif.call::<f64>(func.ptr, ffi_args)),
+                        VmType::Float => {
+                            Data::untrusted_float(func.cif.call::<f64>(func.ptr, ffi_args))
+                        }
                         VmType::String => {
                             let ptr = func.cif.call::<*const core::ffi::c_char>(func.ptr, ffi_args);
                             if ptr.is_null() {
@@ -473,7 +475,7 @@ extern "rust-preserve-none" fn execute_instr<const DISCRIMINANT: u8>(
                 };
             }
             Instr::AddFloat(o1, o2, dest) => {
-                r[dest] = (r[o1].as_float() + r[o2].as_float()).into();
+                r[dest] = Data::float(r[o1].as_float() + r[o2].as_float());
             }
             Instr::AddInt(o1, o2, dest) => {
                 r[dest] = Data::int(r[o1].as_int().wrapping_add(r[o2].as_int()));

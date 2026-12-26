@@ -165,7 +165,7 @@ pub fn parse_function<'arena>(parser: &mut Parser<'arena>) -> Expr<'arena> {
     let fn_code = parser.bump.alloc_slice_copy(&parse_block(parser));
     Expr::FunctionDecl(FunctionDeclarationExpr {
         name: fn_name,
-        args: parser.bump.alloc_slice_copy(&args),
+        args: parser.bump.alloc_slice_copy(args),
         code: fn_code,
         span,
     })

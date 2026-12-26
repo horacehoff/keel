@@ -3,6 +3,7 @@ use crate::compiler::program::Struct;
 use crate::vm::Gc;
 use crate::vm::ObjectPool;
 use crate::vm::{MapPool, StringPool};
+use core::hint::cold_path;
 use lexical_core::FormattedSize;
 use std::borrow::Cow;
 
@@ -86,6 +87,15 @@ impl Data {
     #[inline(always)]
     pub const fn is_float(self) -> bool {
         self.0 < NAN_BOOL
+    }
+    #[inline(always)]
+    pub const fn untrusted_float(n: f64) -> Self {
+        if n.is_nan() {
+            cold_path();
+            Self(0b0111_1111_1111_1000 << 48)
+        } else {
+            Self::float(n)
+        }
     }
     #[inline(always)]
     /// Convert the given integer to a NaN-boxed integer.
@@ -442,12 +452,6 @@ impl From<f64> for Data {
     #[inline(always)]
     fn from(value: f64) -> Self {
         Self::float(value)
-    }
-}
-impl From<Data> for f64 {
-    #[inline(always)]
-    fn from(value: Data) -> Self {
-        value.as_float()
     }
 }
 

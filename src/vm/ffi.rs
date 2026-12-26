@@ -255,7 +255,7 @@ pub fn c_struct_to_keel_struct(
                 unsafe {
                     bytes.copy_from_slice_unchecked(&c_struct[field_offset..(field_offset + 8)]);
                 }
-                Data::float(f64::from_ne_bytes(bytes))
+                Data::untrusted_float(f64::from_ne_bytes(bytes))
             }
             DataType::Bool => Data::bool(c_struct[field_offset] != 0),
             DataType::String => {

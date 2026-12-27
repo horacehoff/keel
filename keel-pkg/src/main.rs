@@ -48,6 +48,8 @@ enum Commands {
         #[arg(short, long, default_value_t = 150)]
         /// The number of runs. The default is 150 (you might want to lower it for some benchmarks).
         runs: u16,
+        #[arg(short, long)]
+        show_output: bool,
         #[arg(required = true)]
         /// The list of benchmarks, separated by spaces. To add an argument, add `=<arg>`.
         /// For example: `bench prog1=50 prog2 prog3=7`.
@@ -110,7 +112,7 @@ async fn cli() -> Result<()> {
             uninstall_library(repository, &keel_home_libs, &manifest_path)
         }
         Commands::List => list_installed_packages(&manifest_path, &keel_home_libs),
-        Commands::Bench { warmup, runs, benchmarks } => {
+        Commands::Bench { warmup, runs, show_output, benchmarks } => {
             cold_path();
 
             let keel_pkg_path = std::env::current_exe()
@@ -122,29 +124,47 @@ async fn cli() -> Result<()> {
                 .to_owned();
 
             for benchmark in benchmarks {
-                for _ in 0..(benchmark.len() + 12) {
-                    print!("=");
-                }
-                println!("\n====  {benchmark}  ====");
-                for _ in 0..(benchmark.len() + 12) {
-                    print!("=");
-                }
-                println!("");
                 let (program, arg): (&str, &str) = match benchmark.split_once('=') {
                     Some((p, a)) => (p, a),
                     None => (&benchmark, ""),
                 };
+                for _ in 0..(program.len() + 12) {
+                    print!("=");
+                }
+                println!("\n====  {program}  ====");
+                for _ in 0..(program.len() + 12) {
+                    print!("=");
+                }
+                println!("");
                 let program_path = hformat!("benchmarks/{program}/{program}");
-                let status = std::process::Command::new("hyperfine")
+
+                let mut bench_cmd = std::process::Command::new("hyperfine");
+
+                bench_cmd
                     .current_dir(&keel_pkg_path)
                     .arg("-N")
                     .arg("--runs")
                     .arg(hformat!("{runs}"))
                     .arg("--warmup")
-                    .arg(hformat!("{warmup}"))
+                    .arg(hformat!("{warmup}"));
+
+                if show_output {
+                    bench_cmd.arg("--show-output");
+                }
+
+                bench_cmd
                     .arg(hformat!("./keel {program_path}.kl {arg}"))
                     .arg(hformat!("python {program_path}.py {arg}"))
-                    .arg(hformat!("luajit -joff {program_path}.lua {arg}")).status().context(hformat!(
+                    .arg(hformat!("luajit -joff {program_path}.lua {arg}"));
+
+                let native_file_path = keel_pkg_path
+                    .join(&program_path)
+                    .with_extension(std::env::consts::EXE_EXTENSION);
+                if native_file_path.exists() {
+                    bench_cmd.arg(hformat!("./{program_path}{std::env::consts::EXE_SUFFIX} {arg}"));
+                };
+
+                let status = bench_cmd.status().context(hformat!(
                         "Failed to benchmark {program}. Make sure you have Keel, Python, LuaJIT, and Hyperfine installed and on the PATH. Also make sure the benchmarks/ folder is next to the keel & keel-pkg executables."
                     ))?;
                 if !status.success() {

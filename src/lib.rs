@@ -138,7 +138,7 @@ pub fn main() {
             cold_path();
             println!("{}", hformat!("Keel {}", env!("CARGO_PKG_VERSION")));
         }
-        "install" | "uninstall" | "list" => {
+        "install" | "uninstall" | "list" | "bench" => {
             // keel-pkg commands
             cold_path();
 

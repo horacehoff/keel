@@ -1,15 +1,15 @@
+use crate::install::install_library;
+use crate::list::list_installed_packages;
+use crate::uninstall::uninstall_library;
 use anyhow::Context;
 use anyhow::Result;
 use clap::{Parser, Subcommand};
 use console::style;
 use constcat::concat;
+use hybrid_format::hformat;
 use reqwest::Client;
 use std::hint::cold_path;
 use std::time::Duration;
-
-use crate::install::install_library;
-use crate::list::list_installed_packages;
-use crate::uninstall::uninstall_library;
 
 mod install;
 mod list;
@@ -40,6 +40,19 @@ enum Commands {
     },
     /// List all installed global packages
     List,
+    /// Benchmark Keel. Make sure the `benchmarks` folder from the GitHub repo is in the same folder as the keel and keel-pkg executables. Make sure you have Python, LuaJIT, and Hyperfine installed.
+    Bench {
+        #[arg(short, long, default_value_t = 10)]
+        /// The number of warmup runs. The default is 10.
+        warmup: u16,
+        #[arg(short, long, default_value_t = 150)]
+        /// The number of runs. The default is 150 (you might want to lower it for some benchmarks).
+        runs: u16,
+        #[arg(required = true)]
+        /// The list of benchmarks, separated by spaces. To add an argument, add `=<arg>`.
+        /// For example: `bench prog1=50 prog2 prog3=7`.
+        benchmarks: Vec<String>,
+    },
 }
 
 pub const TMP_PREFIX: &str = ".tmp-keel-adastra";
@@ -97,5 +110,50 @@ async fn cli() -> Result<()> {
             uninstall_library(repository, &keel_home_libs, &manifest_path)
         }
         Commands::List => list_installed_packages(&manifest_path, &keel_home_libs),
+        Commands::Bench { warmup, runs, benchmarks } => {
+            cold_path();
+
+            let keel_pkg_path = std::env::current_exe()
+                .expect("Report this bug at github.com/horacehoff/keel/issues")
+                .canonicalize()
+                .expect("Report this bug at github.com/horacehoff/keel/issues")
+                .parent()
+                .expect("Report this bug at github.com/horacehoff/keel/issues")
+                .to_owned();
+
+            for benchmark in benchmarks {
+                for _ in 0..(benchmark.len() + 12) {
+                    print!("=");
+                }
+                println!("\n====  {benchmark}  ====");
+                for _ in 0..(benchmark.len() + 12) {
+                    print!("=");
+                }
+                println!("");
+                let (program, arg): (&str, &str) = match benchmark.split_once('=') {
+                    Some((p, a)) => (p, a),
+                    None => (&benchmark, ""),
+                };
+                let program_path = hformat!("benchmarks/{program}/{program}");
+                let status = std::process::Command::new("hyperfine")
+                    .current_dir(&keel_pkg_path)
+                    .arg("-N")
+                    .arg("--runs")
+                    .arg(hformat!("{runs}"))
+                    .arg("--warmup")
+                    .arg(hformat!("{warmup}"))
+                    .arg(hformat!("./keel {program_path}.kl {arg}"))
+                    .arg(hformat!("python {program_path}.py {arg}"))
+                    .arg(hformat!("luajit -joff {program_path}.lua {arg}")).status().context(hformat!(
+                        "Failed to benchmark {program}. Make sure you have Keel, Python, LuaJIT, and Hyperfine installed and on the PATH. Also make sure the benchmarks/ folder is next to the keel & keel-pkg executables."
+                    ))?;
+                if !status.success() {
+                    return Err(anyhow::Error::msg(hformat!(
+                        "Failed to benchmark {program}. Make sure you have Keel, Python, LuaJIT, and Hyperfine installed and on the PATH. Also make sure the benchmarks/ folder is next to the keel & keel-pkg executables."
+                    )));
+                }
+            }
+            Ok(())
+        }
     }
 }

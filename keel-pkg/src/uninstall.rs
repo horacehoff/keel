@@ -1,11 +1,10 @@
-use anyhow::{Result, bail};
-use console::style;
-use indicatif::ProgressBar;
-
 use crate::{
     install::parse_repository,
     packages::{get_system_packages_manifest, write_new_manifest},
 };
+use anyhow::{Result, bail};
+use console::style;
+use indicatif::ProgressBar;
 use std::path::Path;
 
 pub fn uninstall_library(

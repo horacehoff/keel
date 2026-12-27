@@ -14,7 +14,7 @@ Keel also has a [VS Code extension](https://marketplace.visualstudio.com/items?i
 
 [Install Keel](#installation) | [Try Keel in your browser](https://keel-lang.com/playground)
 
-[Browse examples](examples/)
+[Browse examples/benchmarks](benchmarks/)
 
 ## Short example
 

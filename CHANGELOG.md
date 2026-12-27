@@ -1,5 +1,10 @@
 # Keel Changelog
 
+## 0.5.1 (12/27/2026)
+- A `bench` command has been added. View [BENCHMARKS.md](BENCHMARKS.md) for instructions on how to use it
+- Multiple small bug fixes
+- Small code size reductions
+
 ## 0.5.0 (11/23/2026) "Major Tom"
 - Several critical bugs have been fixed
 - There's now a Windows install script

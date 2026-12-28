@@ -42,7 +42,15 @@ pub fn compile_function_call<'arena>(
     if namespace.is_empty() {
         if let Some(function) = find_builtin_global(name) {
             check_builtin_call(function, function_call, None, ctx, state)?;
-            compile_builtin_call(function, function_call, output, ctx, state, tgt_id)
+            compile_builtin_call(
+                function,
+                function_call,
+                &DataType::Null,
+                output,
+                ctx,
+                state,
+                tgt_id,
+            )
         } else if let Some(var) = state.find_var(name) {
             let DataType::Fn(fn_id) = var.var_type else {
                 error_expected_function(&var.var_type, span, ctx.file_idx, state.sources);
@@ -75,7 +83,7 @@ pub fn compile_function_call<'arena>(
         };
 
         check_builtin_call(function, function_call, None, ctx, state)?;
-        compile_builtin_call(function, function_call, output, ctx, state, tgt_id)
+        compile_builtin_call(function, function_call, &DataType::Null, output, ctx, state, tgt_id)
     } else if let Some((lib_idx, lib_fn_idx)) =
         find_dyn_lib_function(namespace.last().unwrap(), name, state)
     {
@@ -106,5 +114,5 @@ pub fn compile_method_call<'arena>(
 ) -> Result<Option<u16>, ErrDiagnosticId> {
     let (method, receiver_type) = find_method(function_call, ctx, state)?;
     check_builtin_call(method, function_call, Some(&receiver_type), ctx, state)?;
-    compile_builtin_call(method, function_call, output, ctx, state, tgt_id)
+    compile_builtin_call(method, function_call, &receiver_type, output, ctx, state, tgt_id)
 }

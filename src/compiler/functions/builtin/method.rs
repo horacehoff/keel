@@ -222,7 +222,7 @@ fn builtin_replace<'arena>(
     Ok(Some(output_id))
 }
 
-pub(super) static METHODS: [BuiltIn; 40] = [
+pub(super) static METHODS: [BuiltIn; 35] = [
     BuiltIn {
         name: "uppercase",
         receivers: &[SignatureType::String],
@@ -274,23 +274,13 @@ pub(super) static METHODS: [BuiltIn; 40] = [
     },
     BuiltIn {
         name: "len",
-        receivers: &[SignatureType::String],
+        receivers: &[SignatureType::String, SignatureType::Array(None), SignatureType::AnyMap],
         return_type: ReturnType::Type(SignatureType::Int),
-        lowering: Lowering::TwoOperands(Instr::LenStr),
-        ..
-    },
-    BuiltIn {
-        name: "len",
-        receivers: &[SignatureType::Array(None)],
-        return_type: ReturnType::Type(SignatureType::Int),
-        lowering: Lowering::TwoOperands(Instr::LenArray),
-        ..
-    },
-    BuiltIn {
-        name: "len",
-        receivers: &[SignatureType::AnyMap],
-        return_type: ReturnType::Type(SignatureType::Int),
-        lowering: Lowering::TwoOperands(Instr::LenMap),
+        lowering: Lowering::PerReceiver(&[
+            |src, dst, _| Instr::LenStr(src, dst),
+            |src, dst, _| Instr::LenArray(src, dst),
+            |src, dst, _| Instr::LenMap(src, dst),
+        ]),
         ..
     },
     BuiltIn {
@@ -316,16 +306,12 @@ pub(super) static METHODS: [BuiltIn; 40] = [
     },
     BuiltIn {
         name: "abs",
-        receivers: &[SignatureType::Int],
-        return_type: ReturnType::Type(SignatureType::Int),
-        lowering: Lowering::TwoOperands(Instr::AbsInt),
-        ..
-    },
-    BuiltIn {
-        name: "abs",
-        receivers: &[SignatureType::Float],
-        return_type: ReturnType::Type(SignatureType::Float),
-        lowering: Lowering::TwoOperands(Instr::AbsFloat),
+        receivers: &[SignatureType::Int, SignatureType::Float],
+        return_type: ReturnType::Type(SignatureType::Receiver),
+        lowering: Lowering::PerReceiver(&[
+            |src, dst, _| Instr::AbsInt(src, dst),
+            |src, dst, _| Instr::AbsFloat(src, dst),
+        ]),
         ..
     },
     BuiltIn {
@@ -429,36 +415,25 @@ pub(super) static METHODS: [BuiltIn; 40] = [
     },
     BuiltIn {
         name: "find",
-        receivers: &[SignatureType::String],
-        positional: &[&[SignatureType::String]],
-        return_type: ReturnType::Type(SignatureType::Int),
-        error_span: ErrorSpan::Callsite,
-        lowering: Lowering::ThreeOperands(|src, needle, dst| Instr::FindStr { src, needle, dst }),
-        ..
-    },
-    BuiltIn {
-        name: "find",
-        receivers: &[SignatureType::Array(None)],
+        receivers: &[SignatureType::String, SignatureType::Array(None)],
         positional: &[&[SignatureType::ReceiverElement]],
         return_type: ReturnType::Type(SignatureType::Int),
         error_span: ErrorSpan::Callsite,
-        lowering: Lowering::ThreeOperands(|src, needle, dst| Instr::FindArray { src, needle, dst }),
+        lowering: Lowering::PerReceiver(&[
+            |src, needle, dst| Instr::FindStr { src, needle, dst },
+            |src, needle, dst| Instr::FindArray { src, needle, dst },
+        ]),
         ..
     },
     BuiltIn {
         name: "repeat",
-        receivers: &[SignatureType::String],
-        positional: &[&[SignatureType::Int]],
-        return_type: ReturnType::Type(SignatureType::String),
-        lowering: Lowering::ThreeOperands(|src, count, dst| Instr::RepeatStr { src, count, dst }),
-        ..
-    },
-    BuiltIn {
-        name: "repeat",
-        receivers: &[SignatureType::Array(None)],
+        receivers: &[SignatureType::String, SignatureType::Array(None)],
         positional: &[&[SignatureType::Int]],
         return_type: ReturnType::Type(SignatureType::Receiver),
-        lowering: Lowering::ThreeOperands(|src, count, dst| Instr::RepeatArray { src, count, dst }),
+        lowering: Lowering::PerReceiver(&[
+            |src, count, dst| Instr::RepeatStr { src, count, dst },
+            |src, count, dst| Instr::RepeatArray { src, count, dst },
+        ]),
         ..
     },
     BuiltIn {

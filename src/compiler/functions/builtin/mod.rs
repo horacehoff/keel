@@ -122,6 +122,7 @@ enum Lowering {
     OneOperand(fn(u16) -> Instr),
     TwoOperands(fn(u16, u16) -> Instr),
     ThreeOperands(fn(u16, u16, u16) -> Instr),
+    PerReceiver(&'static [fn(u16, u16, u16) -> Instr]),
     Custom(
         for<'arena> fn(
             &'arena FunctionCallExpr<'arena>,
@@ -310,6 +311,7 @@ pub(super) fn check_builtin_call<'arena>(
 pub(super) fn compile_builtin_call<'arena>(
     builtin: &'static BuiltIn,
     function_call: &'arena FunctionCallExpr<'arena>,
+    receiver_type: &DataType,
     output: &mut Vec<Instr>,
     ctx: Ctx,
     state: &mut State<'arena, '_>,
@@ -343,12 +345,39 @@ pub(super) fn compile_builtin_call<'arena>(
     });
 
     let [o1, o2, o3] = operands;
-    output.push(match builtin.lowering {
+    let instr = match builtin.lowering {
         Lowering::OneOperand(f) => f(o1),
         Lowering::TwoOperands(f) => f(o1, o2),
         Lowering::ThreeOperands(f) => f(o1, o2, o3),
+        Lowering::PerReceiver(fns) => {
+            let types = match receiver_type {
+                DataType::Union(t) => t,
+                t => core::slice::from_ref(t),
+            };
+            let mut candidates = builtin
+                .receivers
+                .iter()
+                .zip(fns)
+                .filter(|(receiver, _)| types.iter().any(|t| receiver.accepts(t, None)));
+            loop {
+                let (receiver, lower_fn) = unsafe { candidates.next().unwrap_unchecked() };
+                let instr = lower_fn(o1, o2, o3);
+                let remaining = candidates.clone().count() as u16;
+                if remaining == 0 {
+                    break instr;
+                }
+                output.push(Instr::IsNotTypeJmp {
+                    src_reg_id: o1,
+                    type_idx: state.compile_type(receiver.to_datatype(None)),
+                    jump_size: 3,
+                });
+                output.push(instr);
+                output.push(Instr::Jmp(remaining * 3 - 1));
+            }
+        }
         Lowering::Custom(_) => unsafe { unreachable_unchecked() },
-    });
+    };
+    output.push(instr);
 
     match builtin.error_span {
         ErrorSpan::None => {}

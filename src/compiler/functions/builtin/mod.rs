@@ -289,11 +289,17 @@ pub(super) fn check_builtin_call<'arena>(
             span,
         );
     }
+    let receiver_types = match receiver_type {
+        Some(DataType::Union(t)) => t,
+        t => core::slice::from_ref(t.unwrap_or(&DataType::Null)),
+    };
     for ((arg, &arg_span), accepted) in args.iter().zip(arg_spans).zip(builtin.positional) {
         let actual = arg.infer_type(ctx, state)?;
-        if !is_accepted(accepted, &actual, receiver_type) {
+        if let Some(receiver) =
+            receiver_types.iter().find(|receiver| !is_accepted(accepted, &actual, Some(receiver)))
+        {
             let expected: Vec<DataType> =
-                accepted.iter().map(|f| f.to_datatype(receiver_type)).collect();
+                accepted.iter().map(|f| f.to_datatype(Some(receiver))).collect();
             error_function_arg_invalid_type_multiple(
                 &actual,
                 &expected,

@@ -86,6 +86,7 @@ fn builtin_map_filter<'arena>(
 
     let is_filter = name == "filter";
     let is_str = receiver_type == DataType::String;
+    let is_array = matches!(receiver_type, DataType::Array(_));
 
     let elem_type = match receiver_type {
         DataType::String => DataType::String,
@@ -133,7 +134,13 @@ fn builtin_map_filter<'arena>(
     }
 
     let len_id = state.alloc_reg();
-    output.push(Instr::Len(src, len_id));
+    output.push(if is_array {
+        Instr::LenArray(src, len_id)
+    } else if is_str {
+        Instr::LenStr(src, len_id)
+    } else {
+        Instr::LenMap(src, len_id)
+    });
 
     let index_id = if ctx.single_run {
         state.init_reg(Data::int(0), ctx)
@@ -215,7 +222,7 @@ fn builtin_replace<'arena>(
     Ok(Some(output_id))
 }
 
-pub(super) static METHODS: [BuiltIn; 35] = [
+pub(super) static METHODS: [BuiltIn; 40] = [
     BuiltIn {
         name: "uppercase",
         receivers: &[SignatureType::String],
@@ -267,9 +274,23 @@ pub(super) static METHODS: [BuiltIn; 35] = [
     },
     BuiltIn {
         name: "len",
-        receivers: &[SignatureType::String, SignatureType::Array(None), SignatureType::AnyMap],
+        receivers: &[SignatureType::String],
         return_type: ReturnType::Type(SignatureType::Int),
-        lowering: Lowering::TwoOperands(Instr::Len),
+        lowering: Lowering::TwoOperands(Instr::LenStr),
+        ..
+    },
+    BuiltIn {
+        name: "len",
+        receivers: &[SignatureType::Array(None)],
+        return_type: ReturnType::Type(SignatureType::Int),
+        lowering: Lowering::TwoOperands(Instr::LenArray),
+        ..
+    },
+    BuiltIn {
+        name: "len",
+        receivers: &[SignatureType::AnyMap],
+        return_type: ReturnType::Type(SignatureType::Int),
+        lowering: Lowering::TwoOperands(Instr::LenMap),
         ..
     },
     BuiltIn {
@@ -295,9 +316,16 @@ pub(super) static METHODS: [BuiltIn; 35] = [
     },
     BuiltIn {
         name: "abs",
-        receivers: &[SignatureType::Int, SignatureType::Float],
-        return_type: ReturnType::Type(SignatureType::Receiver),
-        lowering: Lowering::TwoOperands(Instr::Abs),
+        receivers: &[SignatureType::Int],
+        return_type: ReturnType::Type(SignatureType::Int),
+        lowering: Lowering::TwoOperands(Instr::AbsInt),
+        ..
+    },
+    BuiltIn {
+        name: "abs",
+        receivers: &[SignatureType::Float],
+        return_type: ReturnType::Type(SignatureType::Float),
+        lowering: Lowering::TwoOperands(Instr::AbsFloat),
         ..
     },
     BuiltIn {
@@ -344,7 +372,11 @@ pub(super) static METHODS: [BuiltIn; 35] = [
         receivers: &[SignatureType::String],
         positional: &[&[SignatureType::String]],
         return_type: ReturnType::Type(SignatureType::Bool),
-        lowering: Lowering::ThreeOperands(|src, needle, dst| Instr::Contains { src, needle, dst }),
+        lowering: Lowering::ThreeOperands(|src, needle, dst| Instr::ContainsStr {
+            src,
+            needle,
+            dst,
+        }),
         ..
     },
     BuiltIn {
@@ -352,7 +384,11 @@ pub(super) static METHODS: [BuiltIn; 35] = [
         receivers: &[SignatureType::Array(None)],
         positional: &[&[SignatureType::Any]],
         return_type: ReturnType::Type(SignatureType::Bool),
-        lowering: Lowering::ThreeOperands(|src, needle, dst| Instr::Contains { src, needle, dst }),
+        lowering: Lowering::ThreeOperands(|src, needle, dst| Instr::ContainsArray {
+            src,
+            needle,
+            dst,
+        }),
         ..
     },
     BuiltIn {
@@ -393,19 +429,36 @@ pub(super) static METHODS: [BuiltIn; 35] = [
     },
     BuiltIn {
         name: "find",
-        receivers: &[SignatureType::String, SignatureType::Array(None)],
+        receivers: &[SignatureType::String],
+        positional: &[&[SignatureType::String]],
+        return_type: ReturnType::Type(SignatureType::Int),
+        error_span: ErrorSpan::Callsite,
+        lowering: Lowering::ThreeOperands(|src, needle, dst| Instr::FindStr { src, needle, dst }),
+        ..
+    },
+    BuiltIn {
+        name: "find",
+        receivers: &[SignatureType::Array(None)],
         positional: &[&[SignatureType::ReceiverElement]],
         return_type: ReturnType::Type(SignatureType::Int),
         error_span: ErrorSpan::Callsite,
-        lowering: Lowering::ThreeOperands(|src, needle, dst| Instr::Find { src, needle, dst }),
+        lowering: Lowering::ThreeOperands(|src, needle, dst| Instr::FindArray { src, needle, dst }),
         ..
     },
     BuiltIn {
         name: "repeat",
-        receivers: &[SignatureType::String, SignatureType::Array(None)],
+        receivers: &[SignatureType::String],
+        positional: &[&[SignatureType::Int]],
+        return_type: ReturnType::Type(SignatureType::String),
+        lowering: Lowering::ThreeOperands(|src, count, dst| Instr::RepeatStr { src, count, dst }),
+        ..
+    },
+    BuiltIn {
+        name: "repeat",
+        receivers: &[SignatureType::Array(None)],
         positional: &[&[SignatureType::Int]],
         return_type: ReturnType::Type(SignatureType::Receiver),
-        lowering: Lowering::ThreeOperands(|src, count, dst| Instr::Repeat { src, count, dst }),
+        lowering: Lowering::ThreeOperands(|src, count, dst| Instr::RepeatArray { src, count, dst }),
         ..
     },
     BuiltIn {

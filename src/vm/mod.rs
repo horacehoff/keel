@@ -202,7 +202,7 @@ pub fn execute(program: &mut Program) -> VmReturnType {
 }
 
 static INSTR_TABLE: [extern "rust-preserve-none" fn(*const Instr, Frame, *mut VmCtx<'static>);
-    core::mem::variant_count::<Instr>()] = seq!(N in 0..115 {[#(execute_instr::<N>,)*]});
+    core::mem::variant_count::<Instr>()] = seq!(N in 0..121 {[#(execute_instr::<N>,)*]});
 
 #[inline(always)]
 extern "rust-preserve-none" fn execute_at(ip: *const Instr, r: Frame, ctx: *mut VmCtx<'static>) {
@@ -797,25 +797,23 @@ extern "rust-preserve-none" fn execute_instr<const DISCRIMINANT: u8>(
             Instr::Lowercase(source_string_reg_id, dest_reg_id) => {
                 r[dest_reg_id] = string!(r[source_string_reg_id].as_str(str_pool).to_lowercase());
             }
-            Instr::Contains { src, needle, dst } => {
-                let collection = r[src];
+            Instr::ContainsArray { src, needle, dst } => {
                 let needle = r[needle];
-                r[dst] = Data::bool(if collection.is_string() {
-                    memmem::find(
-                        collection.as_str(str_pool).as_bytes(),
-                        needle.as_str(str_pool).as_bytes(),
-                    )
-                    .is_some()
+                let array = &obj_pool[r[src].as_array()];
+                r[dst] = Data::bool(if needle.is_heap() {
+                    get_heap_array_position(array, needle, obj_pool, map_pool, str_pool).is_some()
                 } else {
-                    debug_assert!(collection.is_array());
-                    let array = &obj_pool[collection.as_array()];
-                    if needle.is_heap() {
-                        get_heap_array_position(array, needle, obj_pool, map_pool, str_pool)
-                            .is_some()
-                    } else {
-                        array.contains(&needle)
-                    }
+                    array.contains(&needle)
                 });
+            }
+            Instr::ContainsStr { src, needle, dst } => {
+                r[dst] = Data::bool(
+                    memmem::find(
+                        r[src].as_str(str_pool).as_bytes(),
+                        r[needle].as_str(str_pool).as_bytes(),
+                    )
+                    .is_some(),
+                );
             }
             Instr::Trim(tgt, dest) => {
                 r[dest] = string!(r[tgt].as_str(str_pool).trim());
@@ -824,30 +822,30 @@ extern "rust-preserve-none" fn execute_instr<const DISCRIMINANT: u8>(
                 let arg = r[seq].as_str(str_pool);
                 r[dst] = string!(r[src].as_str(str_pool).trim_matches(|c| arg.contains(c)));
             }
-            Instr::Find { src, needle, dst } => {
-                let collection = r[src];
-                let element = r[needle];
-                r[dst] = {
-                    if let Some(idx) = if collection.is_string() {
-                        memmem::find(
-                            collection.as_str(str_pool).as_bytes(),
-                            element.as_str(str_pool).as_bytes(),
-                        )
-                    } else {
-                        get_array_position(
-                            &obj_pool[collection.as_array()],
-                            element,
-                            obj_pool,
-                            map_pool,
-                            str_pool,
-                        )
-                    } {
-                        Data::int(idx as i32)
-                    } else {
-                        cold_path();
-                        Data::int(-1)
-                    }
-                }
+            Instr::FindArray { src, needle, dst } => {
+                r[dst] = if let Some(idx) = get_array_position(
+                    &obj_pool[r[src].as_array()],
+                    r[needle],
+                    obj_pool,
+                    map_pool,
+                    str_pool,
+                ) {
+                    Data::int(idx as i32)
+                } else {
+                    cold_path();
+                    Data::int(-1)
+                };
+            }
+            Instr::FindStr { src, needle, dst } => {
+                r[dst] = if let Some(idx) = memmem::find(
+                    r[src].as_str(str_pool).as_bytes(),
+                    r[needle].as_str(str_pool).as_bytes(),
+                ) {
+                    Data::int(idx as i32)
+                } else {
+                    cold_path();
+                    Data::int(-1)
+                };
             }
             Instr::IsFloat(tgt, dest) => {
                 let num = r[tgt].as_str(str_pool);
@@ -870,28 +868,23 @@ extern "rust-preserve-none" fn execute_instr<const DISCRIMINANT: u8>(
                 let arg = r[seq].as_str(str_pool);
                 r[dst] = string!(r[src].as_str(str_pool).trim_end_matches(|c| arg.contains(c)));
             }
-            Instr::Repeat { src, count, dst } => {
-                let reg = r[src];
-                let repeat_count = r[count].as_int().max(0) as usize;
-                r[dst] = if reg.is_string() {
-                    string!(reg.as_str(str_pool).repeat(repeat_count))
-                } else {
-                    let array_id = gc.alloc_array(obj_pool, map_pool, str_pool, stack.roots(r));
-                    obj_pool.repeat_within(reg.as_array(), array_id as usize, repeat_count);
-                    Data::array(array_id)
-                };
+            Instr::RepeatStr { src, count, dst } => {
+                r[dst] = string!(r[src].as_str(str_pool).repeat(r[count].as_int().max(0) as usize));
+            }
+            Instr::RepeatArray { src, count, dst } => {
+                let array_id = gc.alloc_array(obj_pool, map_pool, str_pool, stack.roots(r));
+                obj_pool.repeat_within(
+                    r[src].as_array(),
+                    array_id as usize,
+                    r[count].as_int().max(0) as usize,
+                );
+                r[dst] = Data::array(array_id);
             }
             Instr::Round(tgt, dest) => {
                 r[dest] = r[tgt].as_float().round().into();
             }
-            Instr::Abs(tgt, dest) => {
-                let tgt = r[tgt];
-                r[dest] = if tgt.is_float() {
-                    tgt.as_float().abs().into()
-                } else {
-                    Data::int(tgt.as_int().abs())
-                }
-            }
+            Instr::AbsFloat(tgt, dst) => r[dst] = r[tgt].as_float().abs().into(),
+            Instr::AbsInt(tgt, dst) => r[dst] = Data::int(r[tgt].as_int().abs()),
             Instr::ReverseString(tgt, dest) => {
                 r[dest] = string!(r[tgt].as_str(str_pool).chars().rev().collect::<String>());
             }
@@ -967,17 +960,11 @@ extern "rust-preserve-none" fn execute_instr<const DISCRIMINANT: u8>(
                 flush_output(output);
                 r[dst] = Data::int(42);
             }
-            Instr::Len(tgt, dest) => {
-                let reg = r[tgt];
-                r[dest] = Data::int(if reg.is_array() {
-                    obj_pool[reg.as_array()].len()
-                } else if reg.is_string() {
-                    reg.as_str(str_pool).len()
-                } else {
-                    // can only be a map at this point
-                    map_pool[reg.as_map()].len()
-                } as i32);
+            Instr::LenArray(tgt, dst) => {
+                r[dst] = Data::int(obj_pool[r[tgt].as_array()].len() as i32);
             }
+            Instr::LenStr(tgt, dst) => r[dst] = Data::int(r[tgt].as_str(str_pool).len() as i32),
+            Instr::LenMap(tgt, dst) => r[dst] = Data::int(map_pool[r[tgt].as_map()].len() as i32),
             Instr::StartsWith { src, prefix, dst } => {
                 r[dst] = r[src].as_str(str_pool).starts_with(r[prefix].as_str(str_pool)).into();
             }

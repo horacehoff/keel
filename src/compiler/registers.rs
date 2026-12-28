@@ -76,12 +76,15 @@ pub fn move_to_id(x: &mut [Instr], tgt_id: u16) {
         | lib_func!(_, id)
         | Instr::Argv(id)
         | Instr::TheAnswer(id)
-        | Instr::Contains { dst: id, .. }
+        | Instr::ContainsStr { dst: id, .. }
+        | Instr::ContainsArray { dst: id, .. }
         | Instr::TrimSequence { dst: id, .. }
-        | Instr::Find { dst: id, .. }
+        | Instr::FindStr { dst: id, .. }
+        | Instr::FindArray { dst: id, .. }
         | Instr::TrimSequenceLeft { dst: id, .. }
         | Instr::TrimSequenceRight { dst: id, .. }
-        | Instr::Repeat { dst: id, .. }
+        | Instr::RepeatStr { dst: id, .. }
+        | Instr::RepeatArray { dst: id, .. }
         | Instr::StartsWith { dst: id, .. }
         | Instr::EndsWith { dst: id, .. }
         | Instr::Split { dst: id, .. }
@@ -192,12 +195,15 @@ impl Instr {
             | lib_func!(_, y)
             | Self::Argv(y)
             | Self::TheAnswer(y)
-            | Self::Contains { dst: y, .. }
+            | Self::ContainsStr { dst: y, .. }
+            | Self::ContainsArray { dst: y, .. }
             | Self::TrimSequence { dst: y, .. }
-            | Self::Find { dst: y, .. }
+            | Self::FindStr { dst: y, .. }
+            | Self::FindArray { dst: y, .. }
             | Self::TrimSequenceLeft { dst: y, .. }
             | Self::TrimSequenceRight { dst: y, .. }
-            | Self::Repeat { dst: y, .. }
+            | Self::RepeatStr { dst: y, .. }
+            | Self::RepeatArray { dst: y, .. }
             | Self::StartsWith { dst: y, .. }
             | Self::EndsWith { dst: y, .. }
             | Self::Split { dst: y, .. }
@@ -287,12 +293,15 @@ impl Instr {
             | Self::MapGet(a, b, c)
             | Self::MapInsertReg(a, b, c)
             | Self::MapRemove { map_reg_id: a, key_reg_id: b, dest_reg_id: c }
-            | Self::Contains { src: a, needle: b, dst: c }
-            | Self::Find { src: a, needle: b, dst: c }
+            | Self::ContainsStr { src: a, needle: b, dst: c }
+            | Self::ContainsArray { src: a, needle: b, dst: c }
+            | Self::FindStr { src: a, needle: b, dst: c }
+            | Self::FindArray { src: a, needle: b, dst: c }
             | Self::TrimSequence { src: a, seq: b, dst: c }
             | Self::TrimSequenceLeft { src: a, seq: b, dst: c }
             | Self::TrimSequenceRight { src: a, seq: b, dst: c }
-            | Self::Repeat { src: a, count: b, dst: c }
+            | Self::RepeatStr { src: a, count: b, dst: c }
+            | Self::RepeatArray { src: a, count: b, dst: c }
             | Self::StartsWith { src: a, prefix: b, dst: c }
             | Self::EndsWith { src: a, suffix: b, dst: c }
             | Self::Split { src: a, sep: b, dst: c } => {

@@ -324,7 +324,7 @@ impl<'arena> PatternCompiler<'_, 'arena, '_> {
         let array_length_reg =
             last_reg.filter(|_| suffix.is_empty()).unwrap_or_else(|| self.state.alloc_reg());
 
-        self.output.push(Instr::Len(register_id, array_length_reg));
+        self.output.push(Instr::LenArray(register_id, array_length_reg));
         let min_match_len = prefix.len() + suffix.len();
         let min_match_len_reg = self.state.new_const_reg(Data::int(min_match_len as i32));
         if rest.is_none() {

@@ -70,14 +70,17 @@ fn categorize_str_reg_use(instr: Instr, reg: u16) -> StrRegUse {
         | Instr::NotEqJmp(..)
         | Instr::ObjEqJmp(..)
         | Instr::ObjNotEqJmp(..)
-        | Instr::Len(..)
+        | Instr::LenStr(..)
+        | Instr::LenArray(..)
         | Instr::Eq(..)
         | Instr::NotEq(..)
         | Instr::ObjEq(..)
         | Instr::ObjNotEq(..)
         | Instr::GetIndexString(..)
-        | Instr::Contains { .. }
-        | Instr::Find { .. }
+        | Instr::ContainsStr { .. }
+        | Instr::ContainsArray { .. }
+        | Instr::FindStr { .. }
+        | Instr::FindArray { .. }
         | Instr::StartsWith { .. }
         | Instr::EndsWith { .. } => instr.get_tgt_id() != Some(reg),
         Instr::Mov(src, dst) => src == dst || dst == reg,

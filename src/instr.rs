@@ -106,7 +106,12 @@ pub enum Instr {
     // LibFunc
     Uppercase(u16, u16),
     Lowercase(u16, u16),
-    Contains {
+    ContainsStr {
+        src: u16,
+        needle: u16,
+        dst: u16,
+    },
+    ContainsArray {
         src: u16,
         needle: u16,
         dst: u16,
@@ -117,7 +122,12 @@ pub enum Instr {
         seq: u16,
         dst: u16,
     },
-    Find {
+    FindStr {
+        src: u16,
+        needle: u16,
+        dst: u16,
+    },
+    FindArray {
         src: u16,
         needle: u16,
         dst: u16,
@@ -136,13 +146,19 @@ pub enum Instr {
         seq: u16,
         dst: u16,
     },
-    Repeat {
+    RepeatArray {
+        src: u16,
+        count: u16,
+        dst: u16,
+    },
+    RepeatStr {
         src: u16,
         count: u16,
         dst: u16,
     },
     Round(u16, u16),
-    Abs(u16, u16),
+    AbsFloat(u16, u16),
+    AbsInt(u16, u16),
     Argv(u16),
     SqrtFloat(u16, u16),
     Float(u16, u16),
@@ -152,7 +168,9 @@ pub enum Instr {
     Input(u16, u16),
     Floor(u16, u16),
     TheAnswer(u16),
-    Len(u16, u16),
+    LenArray(u16, u16),
+    LenStr(u16, u16),
+    LenMap(u16, u16),
     StartsWith {
         src: u16,
         prefix: u16,
@@ -298,7 +316,8 @@ macro_rules! lib_func {
             | Instr::TrimLeft($a, $b)
             | Instr::TrimRight($a, $b)
             | Instr::Round($a, $b)
-            | Instr::Abs($a, $b)
+            | Instr::AbsFloat($a, $b)
+            | Instr::AbsInt($a, $b)
             | Instr::SqrtFloat($a, $b)
             | Instr::Float($a, $b)
             | Instr::Int($a, $b)
@@ -306,7 +325,9 @@ macro_rules! lib_func {
             | Instr::Bool($a, $b)
             | Instr::Input($a, $b)
             | Instr::Floor($a, $b)
-            | Instr::Len($a, $b)
+            | Instr::LenArray($a, $b)
+            | Instr::LenStr($a, $b)
+            | Instr::LenMap($a, $b)
             | Instr::ReverseString($a, $b)
             | Instr::FsRead($a, $b)
             | Instr::FsExists($a, $b)

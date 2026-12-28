@@ -224,11 +224,17 @@ pub(super) fn compile_for_loop<'arena>(
 
     // parse the array, get its id (the target array is the first Expr in array_code)
     let array_type = array.infer_type(ctx, state)?;
+    let is_str = array_type == DataType::String;
+
     let array = array.compile(ctx, state, output, None, false, true)?.unwrap_id();
 
     let array_len_id = state.alloc_reg();
 
-    output.push(Instr::Len(array, array_len_id));
+    output.push(if is_str {
+        Instr::LenStr(array, array_len_id)
+    } else {
+        Instr::LenArray(array, array_len_id)
+    });
 
     // set up the id of the index variable (0..len)
     let index_id = if ctx.single_run {
@@ -246,8 +252,6 @@ pub(super) fn compile_for_loop<'arena>(
     let current_element_id = if real_var { state.alloc_reg() } else { 0 };
 
     let v_len = state.v.len();
-
-    let is_str = array_type == DataType::String;
 
     if real_var {
         state.new_var(

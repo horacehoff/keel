@@ -202,7 +202,7 @@ pub fn execute(program: &mut Program) -> VmReturnType {
 }
 
 static INSTR_TABLE: [extern "rust-preserve-none" fn(*const Instr, Frame, *mut VmCtx<'static>);
-    core::mem::variant_count::<Instr>()] = seq!(N in 0..121 {[#(execute_instr::<N>,)*]});
+    core::mem::variant_count::<Instr>()] = seq!(N in 0..122 {[#(execute_instr::<N>,)*]});
 
 #[inline(always)]
 extern "rust-preserve-none" fn execute_at(ip: *const Instr, r: Frame, ctx: *mut VmCtx<'static>) {
@@ -979,40 +979,38 @@ extern "rust-preserve-none" fn execute_instr<const DISCRIMINANT: u8>(
                         .replace(r[old].as_str(str_pool), r[old + 1].as_str(str_pool))
                 );
             }
-            Instr::Split { src, sep, dst } => {
-                let source = r[src];
-                let separator = r[sep];
+            Instr::SplitArray { src, sep, dst } => {
                 let array_id = gc.alloc_array(obj_pool, map_pool, str_pool, stack.roots(r));
                 gc.pin(Data::array(array_id));
                 let mut start_idx = 0;
-                if source.is_string() {
-                    let source = source.as_str(str_pool);
-                    let separator = separator.as_str(str_pool);
-                    let separator_len = separator.len();
-                    for part_i in memmem::find_iter(source.as_bytes(), separator.as_bytes()) {
-                        let part = string!(source.get_unchecked(start_idx..part_i));
-                        obj_pool[array_id as usize].push(part);
-                        start_idx = part_i + separator_len;
-                    }
-                    let part = string!(source.get_unchecked(start_idx..));
-                    obj_pool[array_id as usize].push(part);
-                } else {
-                    // it can only be an array in this case
-                    let source_array_id = source.as_array();
-                    let len = obj_pool[source_array_id].len();
+                let source_array_id = r[src].as_array();
+                let len: usize = obj_pool[source_array_id].len();
 
-                    for idx in 0..=len {
-                        if idx == len || *obj_pool[source_array_id].get_unchecked(idx) == separator
-                        {
-                            let dest_array_id =
-                                gc.alloc_array(obj_pool, map_pool, str_pool, stack.roots(r))
-                                    as usize;
-                            obj_pool.extend_within(source_array_id, dest_array_id, start_idx, idx);
-                            obj_pool[array_id as usize].push(Data::array(dest_array_id as u32));
-                            start_idx = idx + 1;
-                        }
+                for idx in 0..=len {
+                    if idx == len || *obj_pool[source_array_id].get_unchecked(idx) == r[sep] {
+                        let dest_array_id =
+                            gc.alloc_array(obj_pool, map_pool, str_pool, stack.roots(r)) as usize;
+                        obj_pool.extend_within(source_array_id, dest_array_id, start_idx, idx);
+                        obj_pool[array_id as usize].push(Data::array(dest_array_id as u32));
+                        start_idx = idx + 1;
                     }
                 }
+                gc.unpin();
+                r[dst] = Data::array(array_id);
+            }
+            Instr::SplitStr { src, sep, dst } => {
+                let array_id = gc.alloc_array(obj_pool, map_pool, str_pool, stack.roots(r));
+                gc.pin(Data::array(array_id));
+                let mut start_idx = 0;
+                let source = r[src].as_str(str_pool);
+                let separator = r[sep].as_str(str_pool);
+                for part_i in memmem::find_iter(source.as_bytes(), separator.as_bytes()) {
+                    let part = string!(source.get_unchecked(start_idx..part_i));
+                    obj_pool[array_id as usize].push(part);
+                    start_idx = part_i + separator.len();
+                }
+                let part: Data = string!(source.get_unchecked(start_idx..));
+                obj_pool[array_id as usize].push(part);
                 gc.unpin();
                 r[dst] = Data::array(array_id);
             }

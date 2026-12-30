@@ -87,7 +87,8 @@ pub fn move_to_id(x: &mut [Instr], tgt_id: u16) {
         | Instr::RepeatArray { dst: id, .. }
         | Instr::StartsWith { dst: id, .. }
         | Instr::EndsWith { dst: id, .. }
-        | Instr::Split { dst: id, .. }
+        | Instr::SplitStr { dst: id, .. }
+        | Instr::SplitArray { dst: id, .. }
         | Instr::GetIndexArray(_, _, id)
         | Instr::GetFieldStruct(_, _, id)
         | Instr::GetSliceArray(_, _, id)
@@ -206,7 +207,8 @@ impl Instr {
             | Self::RepeatArray { dst: y, .. }
             | Self::StartsWith { dst: y, .. }
             | Self::EndsWith { dst: y, .. }
-            | Self::Split { dst: y, .. }
+            | Self::SplitStr { dst: y, .. }
+            | Self::SplitArray { dst: y, .. }
             | Self::IsType(_, _, y)
             | Self::GetIndexArray(_, _, y)
             | Self::GetFieldStruct(_, _, y)
@@ -304,7 +306,8 @@ impl Instr {
             | Self::RepeatArray { src: a, count: b, dst: c }
             | Self::StartsWith { src: a, prefix: b, dst: c }
             | Self::EndsWith { src: a, suffix: b, dst: c }
-            | Self::Split { src: a, sep: b, dst: c } => {
+            | Self::SplitStr { src: a, sep: b, dst: c }
+            | Self::SplitArray { src: a, sep: b, dst: c } => {
                 f(a);
                 f(b);
                 f(c);

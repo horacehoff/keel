@@ -182,7 +182,12 @@ pub enum Instr {
         dst: u16,
     },
     Replace(u16, u16, u16),
-    Split {
+    SplitArray {
+        src: u16,
+        sep: u16,
+        dst: u16,
+    },
+    SplitStr {
         src: u16,
         sep: u16,
         dst: u16,

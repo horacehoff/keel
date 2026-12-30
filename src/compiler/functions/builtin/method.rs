@@ -449,7 +449,7 @@ pub(super) static METHODS: [BuiltIn; 35] = [
         receivers: &[SignatureType::String],
         positional: &[&[SignatureType::String]],
         return_type: ReturnType::Type(SignatureType::Array(Some(&SignatureType::String))),
-        lowering: Lowering::ThreeOperands(|src, sep, dst| Instr::Split { src, sep, dst }),
+        lowering: Lowering::ThreeOperands(|src, sep, dst| Instr::SplitStr { src, sep, dst }),
         ..
     },
     BuiltIn {
@@ -457,7 +457,7 @@ pub(super) static METHODS: [BuiltIn; 35] = [
         receivers: &[SignatureType::Array(None)],
         positional: &[&[SignatureType::ReceiverElement]],
         return_type: ReturnType::Type(SignatureType::Array(Some(&SignatureType::Receiver))),
-        lowering: Lowering::ThreeOperands(|src, sep, dst| Instr::Split { src, sep, dst }),
+        lowering: Lowering::ThreeOperands(|src, sep, dst| Instr::SplitArray { src, sep, dst }),
         ..
     },
     BuiltIn {
